@@ -1,0 +1,76 @@
+name:                llvm-debug
+version:             0.1.0.0
+github:              "githubuser/llvm-debug"
+license:             BSD-3-Clause
+author:              "Author name here"
+maintainer:          "example@example.com"
+copyright:           "2026 Author name here"
+
+extra-source-files:
+- README.md
+- CHANGELOG.md
+
+# Metadata used when publishing your package
+# synopsis:            Short description of your package
+# category:            Web
+
+# To avoid duplicated efforts in documentation and dealing with the
+# complications of embedding Haddock markup inside cabal files, it is
+# common to point users to the README.md file.
+description:         Please see the README on GitHub at <https://github.com/githubuser/llvm-debug#readme>
+
+dependencies:
+- base >= 4.7 && < 5
+- vector
+- text
+- megaparsec
+- unordered-containers
+- hashable
+
+language: GHC2024
+
+ghc-options:
+- -Wall
+- -Wcompat
+- -Widentities
+- -Wincomplete-record-updates
+- -Wincomplete-uni-patterns
+- -Wmissing-export-lists
+- -Wmissing-home-modules
+- -Wredundant-constraints
+- -Werror=incomplete-patterns
+- -Wno-name-shadowing
+
+library:
+  source-dirs: src
+
+executables:
+  llvm-debug-exe:
+    main:                Main.hs
+    source-dirs:         app
+    ghc-options:
+    - -threaded
+    - -rtsopts
+    - -with-rtsopts=-N
+    dependencies:
+    - llvm-debug
+
+tests:
+  llvm-debug-test:
+    main:                Spec.hs
+    source-dirs:         test
+    ghc-options:
+    - -threaded
+    - -rtsopts
+    - -with-rtsopts=-N
+    dependencies:
+    - llvm-debug
+
+default-extensions:
+  - StrictData
+  - OverloadedStrings
+  - OverloadedLists
+  - OverloadedRecordDot
+  - DuplicateRecordFields
+  - PatternSynonyms
+  - NoFieldSelectors
