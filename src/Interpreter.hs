@@ -63,7 +63,9 @@ currentInstruction state = do
 step :: State -> Interpreter State
 step state = do
     (name, instruction) <- currentInstruction state
-    execute state name instruction
+    state <- execute state name instruction
+    callFrame <- currentCallFrame state
+    setCurrentInstructionIndex state (callFrame.currentInstructionIndex + 1)
 
 undo :: State -> Interpreter (Maybe State)
 undo state = pure state.previous
@@ -131,4 +133,10 @@ setVar :: State -> Name -> Value -> Interpreter State
 setVar state name value = do
     let (currentFrame :| rest) = state.callStack
     let newFrame = currentFrame{variableMappings = HashMap.insert name value currentFrame.variableMappings}
+    pure $ state{callStack = newFrame :| rest}
+
+setCurrentInstructionIndex :: State -> Int -> Interpreter State
+setCurrentInstructionIndex state newIndex = do
+    let (currentFrame :| rest) = state.callStack
+    let newFrame = currentFrame{currentInstructionIndex = newIndex}
     pure $ state{callStack = newFrame :| rest}
