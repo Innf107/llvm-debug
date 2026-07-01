@@ -29,8 +29,8 @@ library
       Lexer
       Lib
       Parser
-      RuntimeValue
       Syntax
+      Value
   other-modules:
       Paths_llvm_debug
   autogen-modules:
@@ -50,6 +50,7 @@ library
       base >=4.7 && <5
     , hashable
     , megaparsec
+    , mtl
     , text
     , unordered-containers
     , vector
@@ -77,6 +78,7 @@ executable llvm-debug-exe
     , hashable
     , llvm-debug
     , megaparsec
+    , mtl
     , text
     , unordered-containers
     , vector
@@ -105,6 +107,7 @@ test-suite llvm-debug-test
     , hashable
     , llvm-debug
     , megaparsec
+    , mtl
     , text
     , unordered-containers
     , vector

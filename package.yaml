@@ -26,6 +26,7 @@ dependencies:
 - megaparsec
 - unordered-containers
 - hashable
+- mtl
 
 language: GHC2024
 

@@ -30,16 +30,22 @@ newtype BlockDescriptor = MkBlockDescriptor Text
     deriving newtype (Show, Eq, Hashable)
 
 data Instruction
-    = ICmp Condition Value Value
-    | CondBr Value BlockDescriptor BlockDescriptor
-    | Return Value
-    | Sub Value Value
-    | Add Value Value
+    = ICmp Condition ValueExpr ValueExpr
+    | CondBr ValueExpr BlockDescriptor BlockDescriptor
+    | Return ValueExpr
+    | Sub OverflowFlag ValueExpr ValueExpr
+    | Add OverflowFlag ValueExpr ValueExpr
     | Call
         { returnType :: Type
-        , function :: Value
-        , arguments :: Vector Value
+        , function :: ValueExpr
+        , arguments :: Vector ValueExpr
         }
+    deriving (Show)
+
+data OverflowFlag = MkOverflowFlag
+    { noUnsignedWrap :: Bool
+    , noSignedWrap :: Bool
+    }
     deriving (Show)
 
 data Condition
@@ -55,8 +61,10 @@ data Condition
     | SLE
     deriving (Show)
 
-data Value
+data ValueExpr
     = IntLiteral {value :: Int}
+    | PoisonLiteral
+    | UndefLiteral
     | LocalVariable Name
     | GlobalVariable Name
     deriving (Show)

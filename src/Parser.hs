@@ -116,18 +116,20 @@ instruction =
             pure (Return argument)
         , do
             _ <- single (Ident "sub")
+            overflow <- overflowFlag
             _ <- type_
             arg1 <- value
             _ <- single Comma
             arg2 <- value
-            pure (Sub arg1 arg2)
+            pure (Sub overflow arg1 arg2)
         , do
             _ <- single (Ident "add")
+            overflow <- overflowFlag
             _ <- type_
             arg1 <- value
             _ <- single Comma
             arg2 <- value
-            pure (Add arg1 arg2)
+            pure (Add overflow arg1 arg2)
         , do
             _ <- single (Ident "call")
             returnType <- type_
@@ -141,10 +143,24 @@ instruction =
             pure (Call{returnType, function, arguments})
         ]
 
-value :: Parser Value
+overflowFlag :: Parser OverflowFlag
+overflowFlag =
+    choice
+        [ single (Ident "nuw")
+            *> choice
+                [ single (Ident "nsw") *> pure MkOverflowFlag{noUnsignedWrap = True, noSignedWrap = True}
+                , pure (MkOverflowFlag{noUnsignedWrap = True, noSignedWrap = False})
+                ]
+        , single (Ident "nsw") *> pure MkOverflowFlag{noUnsignedWrap = False, noSignedWrap = True}
+        , pure (MkOverflowFlag{noUnsignedWrap = False, noSignedWrap = False})
+        ]
+
+value :: Parser ValueExpr
 value =
     choice
-        [ IntLiteral <$> int
+        [ single (Ident "poison") *> pure PoisonLiteral
+        , single (Ident "undef") *> pure UndefLiteral
+        , IntLiteral <$> int
         , LocalVariable <$> localName
         , GlobalVariable <$> globalName
         ]
