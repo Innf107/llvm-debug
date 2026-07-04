@@ -1,8 +1,17 @@
 {-# LANGUAGE MultiWayIf #-}
 
-module Interpreter (State, step, undo) where
+module Interpreter (
+    State,
+    initialStateForFunction,
+    step,
+    undo,
+    backtrace,
+    Error (..),
+    Interpreter,
+    runInterpreter,
+) where
 
-import Control.Monad.Except (ExceptT, throwError)
+import Control.Monad.Except (ExceptT, runExceptT, throwError)
 import Control.Monad.IO.Class (MonadIO)
 import Control.Monad.State.Strict (execStateT)
 import Data.HashMap.Strict (HashMap)
@@ -14,22 +23,29 @@ import Data.Vector.Strict qualified as Vector
 import Numeric.Natural (Natural)
 import Syntax
 import Value (IntValue (..), Value (..), isNegative, isNonNegative, negate)
+import Value qualified
+import Prelude hiding (Ordering (..))
 
 data Error
     = UnsignedOverflow
     | SignedOverflow
+    deriving (Show)
 
 raiseError :: State -> Error -> Interpreter a
 raiseError state error = MkInterpreter $ throwError (state, error)
 
-newtype Interpreter a = MkInterpreter (ExceptT (State, Error) Interpreter a)
+newtype Interpreter a = MkInterpreter (ExceptT (State, Error) IO a)
     deriving newtype (Functor, Applicative, Monad, MonadIO)
+
+runInterpreter :: Interpreter a -> IO (Either (State, Error) a)
+runInterpreter (MkInterpreter exceptT) = runExceptT exceptT
 
 data State = MkState
     { previous :: Maybe State
     , program :: Program
     , callStack :: NonEmpty CallFrame
     }
+    deriving (Show)
 
 data CallFrame = MkCallFrame
     { currentFunction :: Name
@@ -37,6 +53,23 @@ data CallFrame = MkCallFrame
     , currentInstructionIndex :: Int
     , variableMappings :: HashMap Name Value
     }
+    deriving (Show)
+
+initialStateForFunction :: Program -> Name -> State
+initialStateForFunction program name = do
+    let function = functionDefinition program name
+    let initialCallFrame =
+            MkCallFrame
+                { currentFunction = name
+                , currentBlock = function.initial
+                , currentInstructionIndex = 0
+                , variableMappings = HashMap.empty
+                }
+    MkState
+        { previous = Nothing
+        , program
+        , callStack = initialCallFrame :| []
+        }
 
 functionDefinition :: Program -> Name -> Function
 functionDefinition program name = case HashMap.lookup name program.functions of
@@ -70,6 +103,9 @@ step state = do
 undo :: State -> Interpreter (Maybe State)
 undo state = pure state.previous
 
+backtrace :: State -> Interpreter (NonEmpty Name)
+backtrace state = pure $ fmap (\frame -> frame.currentFunction) state.callStack
+
 eval :: State -> ValueExpr -> Interpreter Value
 eval state = \case
     IntLiteral{} -> undefined
@@ -89,7 +125,27 @@ eval state = \case
 
 execute :: State -> Name -> Instruction -> Interpreter State
 execute state targetName instruction = case instruction of
-    ICmp{} -> undefined
+    ICmp condition arg1 arg2 -> do
+        value1 <- eval state arg1
+        value2 <- eval state arg2
+        result <- case value1 of
+            Poison -> pure Poison
+            Undef -> undefined
+            Value.Int int1 -> case value2 of
+                Poison -> pure Poison
+                Undef -> undefined
+                Value.Int int2 -> pure $ Value.fromBool $ case condition of
+                    EQ -> int1 == int2
+                    NE -> int1 /= int2
+                    ULT -> Value.unsignedLess int1 int2
+                    ULE -> int1 == int2 || Value.unsignedLess int1 int2
+                    UGT -> Value.unsignedLess int2 int1
+                    UGE -> int1 == int2 || Value.unsignedLess int2 int1
+                    SLT -> Value.signedLess int1 int2
+                    SLE -> int1 == int2 || Value.signedLess int1 int2
+                    SGT -> Value.signedLess int2 int1
+                    SGE -> int1 == int2 || Value.signedLess int2 int1
+        setVar state targetName result
     CondBr value thenTarget elseTarget -> undefined
     Return result -> undefined
     Sub overflow arg1 arg2 -> do

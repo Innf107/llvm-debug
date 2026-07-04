@@ -27,6 +27,7 @@ dependencies:
 - unordered-containers
 - hashable
 - mtl
+- haskeline
 
 language: GHC2024
 
